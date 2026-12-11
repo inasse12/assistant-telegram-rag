@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReleveStatsQuery.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.rag.repository</a> &gt; <span class="el_source">ReleveStatsQuery.java</span></div><h1>ReleveStatsQuery.java</h1><pre class="source lang-java linenums">package com.example.releves.rag.repository;
+
+import com.example.releves.rag.model.ReleveFilter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Construit la requête d'agrégation. Seules des colonnes connues sont
+ * utilisées et toutes les valeurs passent par des paramètres liés :
+ * aucun texte de la question n'est jamais concaténé dans le SQL.
+ */
+public final class ReleveStatsQuery {
+
+    private static final String CONSOMMATION_REGEX =
+            &quot;précédent est de ([0-9]+) kWh&quot;;
+
+    private ReleveStatsQuery() {
+    }
+
+<span class="fc" id="L21">    public record SqlQuery(String sql, List&lt;Object&gt; parameters) {</span>
+    }
+
+    public static SqlQuery build(String qualifiedTable, ReleveFilter filter) {
+
+<span class="fc" id="L26">        List&lt;String&gt; conditions = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L27">        List&lt;Object&gt; parameters = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L29">        addCondition(conditions, parameters,</span>
+<span class="fc" id="L30">                &quot;metadata -&gt;&gt; 'id_releve' = ?&quot;, filter.idReleve());</span>
+<span class="fc" id="L31">        addCondition(conditions, parameters,</span>
+<span class="fc" id="L32">                &quot;metadata -&gt;&gt; 'pdl' = ?&quot;, filter.pdl());</span>
+<span class="fc" id="L33">        addCondition(conditions, parameters,</span>
+<span class="fc" id="L34">                &quot;metadata -&gt;&gt; 'annee' = ?&quot;, asText(filter.annee()));</span>
+<span class="fc" id="L35">        addCondition(conditions, parameters,</span>
+<span class="fc" id="L36">                &quot;metadata -&gt;&gt; 'mois' = ?&quot;, asText(filter.mois()));</span>
+<span class="fc" id="L37">        addCondition(conditions, parameters,</span>
+<span class="fc" id="L38">                &quot;metadata -&gt;&gt; 'commune' = ?&quot;, filter.commune());</span>
+<span class="fc" id="L39">        addCondition(conditions, parameters,</span>
+<span class="fc" id="L40">                &quot;metadata -&gt;&gt; 'anomalie' = ?&quot;, filter.anomalie());</span>
+
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        String where = conditions.isEmpty()</span>
+<span class="fc" id="L43">                ? &quot;&quot;</span>
+<span class="fc" id="L44">                : &quot; WHERE &quot; + String.join(&quot; AND &quot;, conditions);</span>
+
+<span class="fc" id="L46">        String sql = &quot;&quot;&quot;</span>
+                SELECT COUNT(*),
+                       COUNT(DISTINCT metadata -&gt;&gt; 'pdl'),
+                       COALESCE(SUM(CAST(substring(content FROM '%s') AS bigint)), 0)
+                FROM %s%s
+<span class="fc" id="L51">                &quot;&quot;&quot;.formatted(CONSOMMATION_REGEX, qualifiedTable, where);</span>
+
+<span class="fc" id="L53">        return new SqlQuery(sql.strip(), List.copyOf(parameters));</span>
+    }
+
+    private static void addCondition(
+            List&lt;String&gt; conditions,
+            List&lt;Object&gt; parameters,
+            String condition,
+            String value
+    ) {
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (value != null) {</span>
+<span class="fc" id="L63">            conditions.add(condition);</span>
+<span class="fc" id="L64">            parameters.add(value);</span>
+        }
+<span class="fc" id="L66">    }</span>
+
+    private static String asText(Integer value) {
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        return value == null ? null : String.valueOf(value);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

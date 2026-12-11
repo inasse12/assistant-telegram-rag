@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TelegramClientApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.telegram.client</a> &gt; <span class="el_source">TelegramClientApi.java</span></div><h1>TelegramClientApi.java</h1><pre class="source lang-java linenums">package com.example.releves.telegram.client;
+
+
+import com.example.releves.config.TelegramProperties;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+import org.telegram.telegrambots.meta.api.methods.ActionType;
+import org.telegram.telegrambots.meta.api.methods.send.SendChatAction;
+import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.generics.TelegramClient;
+
+@Component
+@ConditionalOnProperty(prefix = &quot;app.telegram&quot;, name = &quot;enabled&quot;, havingValue = &quot;true&quot;)
+public class TelegramClientApi implements TelegramApi {
+
+    @FunctionalInterface
+    private interface Call {
+        void run() throws org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+    }
+
+    private final TelegramClient client;
+
+    private final String token;
+
+    public TelegramClientApi(
+            TelegramClient client,
+            TelegramProperties properties
+<span class="fc" id="L28">    ) {</span>
+
+<span class="fc" id="L30">        this.client = client;</span>
+<span class="fc" id="L31">        this.token = properties.token();</span>
+<span class="fc" id="L32">    }</span>
+
+    @Override
+    public void sendMessage(long chatId, String text) {
+
+
+<span class="fc" id="L38">        SendMessage message = SendMessage.builder()</span>
+<span class="fc" id="L39">                .chatId(chatId)</span>
+<span class="fc" id="L40">                .text(text)</span>
+<span class="fc" id="L41">                .build();</span>
+
+<span class="fc" id="L43">        run(() -&gt; client.execute(message));</span>
+<span class="fc" id="L44">    }</span>
+
+    @Override
+    public void sendTyping(long chatId) {
+
+<span class="fc" id="L49">        SendChatAction action = SendChatAction.builder()</span>
+<span class="fc" id="L50">                .chatId(chatId)</span>
+<span class="fc" id="L51">                .action(ActionType.TYPING.toString())</span>
+<span class="fc" id="L52">                .build();</span>
+
+<span class="fc" id="L54">        run(() -&gt; client.execute(action));</span>
+<span class="fc" id="L55">    }</span>
+
+
+    private void run(Call call) {
+
+        try {
+
+<span class="fc" id="L62">            call.run();</span>
+
+<span class="fc" id="L64">        } catch (org.telegram.telegrambots.meta.exceptions.TelegramApiException e) {</span>
+
+<span class="fc" id="L66">            String message = String.valueOf(e.getMessage());</span>
+
+<span class="fc bfc" id="L68" title="All 4 branches covered.">            if (token != null &amp;&amp; !token.isBlank()) {</span>
+<span class="fc" id="L69">                message = message.replace(token, &quot;***&quot;);</span>
+            }
+
+<span class="fc" id="L72">            throw new TelegramApiException(message);</span>
+<span class="fc" id="L73">        }</span>
+<span class="fc" id="L74">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

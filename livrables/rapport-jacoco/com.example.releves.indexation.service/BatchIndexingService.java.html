@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BatchIndexingService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.indexation.service</a> &gt; <span class="el_source">BatchIndexingService.java</span></div><h1>BatchIndexingService.java</h1><pre class="source lang-java linenums">package com.example.releves.indexation.service;
+
+
+import com.example.releves.indexation.model.BatchResult;
+import com.example.releves.indexation.repository.VectorStoreRepository;
+import com.example.releves.indexation.retry.IndexingRetryPolicy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+@Service
+public class BatchIndexingService {
+
+<span class="fc" id="L25">    private static final Logger log =</span>
+<span class="fc" id="L26">            LoggerFactory.getLogger(BatchIndexingService.class);</span>
+
+    private final VectorStore vectorStore;
+    private final VectorStoreRepository repository;
+    private final IndexingRetryPolicy retryPolicy;
+    private final TransactionTemplate transactionTemplate;
+
+    public BatchIndexingService(
+            VectorStore vectorStore,
+            VectorStoreRepository repository,
+            IndexingRetryPolicy retryPolicy,
+            PlatformTransactionManager transactionManager
+<span class="fc" id="L38">    ) {</span>
+<span class="fc" id="L39">        this.vectorStore = vectorStore;</span>
+<span class="fc" id="L40">        this.repository = repository;</span>
+<span class="fc" id="L41">        this.retryPolicy = retryPolicy;</span>
+
+<span class="fc" id="L43">        this.transactionTemplate =</span>
+                new TransactionTemplate(transactionManager);
+
+<span class="fc" id="L46">        this.transactionTemplate.setPropagationBehavior(</span>
+                TransactionDefinition.PROPAGATION_REQUIRES_NEW
+        );
+<span class="fc" id="L49">    }</span>
+
+    public BatchResult indexBatch(
+            List&lt;Document&gt; documents,
+            long batchNumber
+    ) {
+
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (documents.isEmpty()) {</span>
+<span class="fc" id="L57">            return new BatchResult(0, 0);</span>
+        }
+
+        try {
+
+<span class="fc" id="L62">            return retryPolicy.execute(</span>
+<span class="fc" id="L63">                    () -&gt; executeTransaction(documents),</span>
+                    batchNumber
+            );
+
+<span class="fc" id="L67">        } catch (RuntimeException exception) {</span>
+
+<span class="fc" id="L69">            log.error(</span>
+                    &quot;Échec définitif du lot {}. &quot;
+                            + &quot;Identifiants concernés : {}&quot;,
+<span class="fc" id="L72">                    batchNumber,</span>
+<span class="fc" id="L73">                    documents.stream()</span>
+<span class="fc" id="L74">                            .map(Document::getId)</span>
+<span class="fc" id="L75">                            .toList(),</span>
+                    exception
+            );
+
+<span class="fc" id="L79">            throw new IllegalStateException(</span>
+                    &quot;Échec définitif du lot &quot; + batchNumber,
+                    exception
+            );
+        }
+    }
+
+    private BatchResult executeTransaction(
+            List&lt;Document&gt; documents
+    ) {
+
+<span class="fc" id="L90">        return Objects.requireNonNull(</span>
+<span class="fc" id="L91">                transactionTemplate.execute(</span>
+<span class="fc" id="L92">                        status -&gt; insertMissingDocuments(documents)</span>
+                )
+        );
+    }
+
+    private BatchResult insertMissingDocuments(
+            List&lt;Document&gt; documents
+    ) {
+
+<span class="fc" id="L101">        List&lt;String&gt; ids = documents.stream()</span>
+<span class="fc" id="L102">                .map(Document::getId)</span>
+<span class="fc" id="L103">                .toList();</span>
+
+<span class="fc" id="L105">        Set&lt;String&gt; existingIds = new HashSet&lt;&gt;(</span>
+<span class="fc" id="L106">                repository.findExistingIds(ids)</span>
+        );
+
+<span class="fc" id="L109">        List&lt;Document&gt; missingDocuments =</span>
+                new ArrayList&lt;&gt;();
+
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        for (Document document : documents) {</span>
+
+<span class="fc bfc" id="L114" title="All 2 branches covered.">            if (existingIds.add(document.getId())) {</span>
+<span class="fc" id="L115">                missingDocuments.add(document);</span>
+            }
+<span class="fc" id="L117">        }</span>
+
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (!missingDocuments.isEmpty()) {</span>
+<span class="fc" id="L120">            vectorStore.add(missingDocuments);</span>
+        }
+
+<span class="fc" id="L123">        return new BatchResult(</span>
+<span class="fc" id="L124">                missingDocuments.size(),</span>
+<span class="fc" id="L125">                documents.size() - missingDocuments.size()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

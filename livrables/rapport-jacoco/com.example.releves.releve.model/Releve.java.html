@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Releve.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.releve.model</a> &gt; <span class="el_source">Releve.java</span></div><h1>Releve.java</h1><pre class="source lang-java linenums">package com.example.releves.releve.model;
+
+import java.time.LocalDate;
+import java.util.Objects;
+
+public record Releve(
+
+        String idReleve,
+        String pdl,
+        String numeroCompteur,
+        TypeCompteur typeCompteur,
+        Segment segment,
+        String commune,
+        String codePostal,
+        int puissanceSouscriteKva,
+        OptionTarifaire optionTarifaire,
+        LocalDate dateReleve,
+        TypeReleve typeReleve,
+        Integer indexBaseKwh,
+        Integer indexHpKwh,
+        Integer indexHcKwh,
+        int consommationKwh,
+        Anomalie anomalie,
+        String commentaire
+
+) {
+<span class="fc" id="L27">    public Releve {</span>
+<span class="fc" id="L28">        Objects.requireNonNull(idReleve, &quot;L'identifiant est obligatoire&quot;);</span>
+<span class="fc" id="L29">        Objects.requireNonNull(pdl, &quot;Le PDL est obligatoire&quot;);</span>
+<span class="fc" id="L30">        Objects.requireNonNull(numeroCompteur, &quot;Le numéro de compteur est obligatoire&quot;);</span>
+<span class="fc" id="L31">        Objects.requireNonNull(typeCompteur, &quot;Le type de compteur est obligatoire&quot;);</span>
+<span class="fc" id="L32">        Objects.requireNonNull(segment, &quot;Le segment est obligatoire&quot;);</span>
+<span class="fc" id="L33">        Objects.requireNonNull(commune, &quot;La commune est obligatoire&quot;);</span>
+<span class="fc" id="L34">        Objects.requireNonNull(codePostal, &quot;Le code postal est obligatoire&quot;);</span>
+<span class="fc" id="L35">        Objects.requireNonNull(optionTarifaire, &quot;L'option tarifaire est obligatoire&quot;);</span>
+<span class="fc" id="L36">        Objects.requireNonNull(dateReleve, &quot;La date du relevé est obligatoire&quot;);</span>
+<span class="fc" id="L37">        Objects.requireNonNull(typeReleve, &quot;Le type de relevé est obligatoire&quot;);</span>
+<span class="fc" id="L38">        Objects.requireNonNull(anomalie, &quot;L'anomalie est obligatoire&quot;);</span>
+
+<span class="fc bfc" id="L40" title="All 6 branches covered.">        if (idReleve.isBlank() || pdl.isBlank() || numeroCompteur.isBlank()) {</span>
+<span class="fc" id="L41">            throw new IllegalArgumentException(</span>
+                    &quot;L'identifiant, le PDL et le numéro de compteur ne peuvent pas être vides&quot;
+            );
+        }
+
+<span class="fc bfc" id="L46" title="All 4 branches covered.">        if (puissanceSouscriteKva &lt;= 0 || consommationKwh &lt; 0) {</span>
+<span class="fc" id="L47">            throw new IllegalArgumentException(</span>
+                    &quot;La puissance doit être positive et la consommation non négative&quot;
+            );
+        }
+
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        commentaire = commentaire == null ? &quot;&quot; : commentaire;</span>
+<span class="fc" id="L53">    }</span>
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

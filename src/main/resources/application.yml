@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: assistant-releves-telegram
+  main:
+    banner-mode: "off"
+    web-application-type: none
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/releves}
+    username: ${DB_USERNAME:tp}
+    password: ${DB_PASSWORD:tp}
+    driver-class-name: org.postgresql.Driver
+
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        model: mistral:7b
+        options:
+          temperature: 0.0
+          num-ctx: 8192
+          num-predict: 1024
+          keep-alive: 30m
+      embedding:
+        model: bge-m3
+
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 1024
+        distance-type: COSINE_DISTANCE
+        index-type: NONE
+
+
+app:
+  indexation:
+    enabled: false
+    csv-path: ${CSV_PATH:./data/releves_compteurs_edf.csv}
+    batch-size: 10
+    limit: 20
+
+  rag:
+    top-k: 25
+    similarity-threshold: 0.0
+
+  telegram:
+    enabled: false
+    token: ${TELEGRAM_BOT_TOKEN:}
+    allowed-chat-ids: ${TELEGRAM_ALLOWED_CHAT_IDS:}
+    workers: 4
+    queue-capacity: 50

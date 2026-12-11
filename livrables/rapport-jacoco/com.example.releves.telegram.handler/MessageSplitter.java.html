@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MessageSplitter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.telegram.handler</a> &gt; <span class="el_source">MessageSplitter.java</span></div><h1>MessageSplitter.java</h1><pre class="source lang-java linenums">package com.example.releves.telegram.handler;
+
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class MessageSplitter {
+
+    public static final int TELEGRAM_LIMIT = 4096;
+
+<span class="fc" id="L11">    private static final String[] SEPARATORS = {&quot;\n\n&quot;, &quot;\n&quot;, &quot; &quot;};</span>
+
+    private MessageSplitter() {
+    }
+
+    public static List&lt;String&gt; split(String text) {
+
+<span class="fc" id="L18">        return split(text, TELEGRAM_LIMIT);</span>
+    }
+
+    static List&lt;String&gt; split(String text, int maxLength) {
+
+<span class="fc bfc" id="L23" title="All 4 branches covered.">        if (text == null || text.isBlank()) {</span>
+<span class="fc" id="L24">            return List.of();</span>
+        }
+
+<span class="fc" id="L27">        List&lt;String&gt; parts = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L29">        String rest = text.strip();</span>
+
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        while (rest.length() &gt; maxLength) {</span>
+
+<span class="fc" id="L33">            int cut = cutIndex(rest, maxLength);</span>
+
+<span class="fc" id="L35">            parts.add(rest.substring(0, cut).stripTrailing());</span>
+
+<span class="fc" id="L37">            rest = rest.substring(cut).stripLeading();</span>
+<span class="fc" id="L38">        }</span>
+
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (!rest.isEmpty()) {</span>
+<span class="fc" id="L41">            parts.add(rest);</span>
+        }
+
+<span class="fc" id="L44">        return List.copyOf(parts);</span>
+    }
+
+
+    private static int cutIndex(String text, int maxLength) {
+
+<span class="fc" id="L50">        int minimum = maxLength / 2;</span>
+
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        for (String separator : SEPARATORS) {</span>
+
+<span class="fc" id="L54">            int index = text.lastIndexOf(separator, maxLength);</span>
+
+<span class="fc bfc" id="L56" title="All 2 branches covered.">            if (index &gt;= minimum) {</span>
+<span class="fc" id="L57">                return index;</span>
+            }
+        }
+
+<span class="fc" id="L61">        int cut = maxLength;</span>
+
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (Character.isHighSurrogate(text.charAt(cut - 1))) {</span>
+<span class="fc" id="L64">            cut--;</span>
+        }
+
+<span class="fc" id="L67">        return cut;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

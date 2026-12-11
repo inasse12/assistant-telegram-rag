@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReleveFilterDictionary.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.rag.filter</a> &gt; <span class="el_source">ReleveFilterDictionary.java</span></div><h1>ReleveFilterDictionary.java</h1><pre class="source lang-java linenums">package com.example.releves.rag.filter;
+
+import com.example.releves.rag.catalog.CommuneCatalog;
+
+import org.springframework.stereotype.Component;
+
+import java.text.Normalizer;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+@Component
+public class ReleveFilterDictionary {
+
+<span class="fc" id="L17">    private static final Map&lt;String, Integer&gt; MONTHS =</span>
+<span class="fc" id="L18">            Map.ofEntries(</span>
+<span class="fc" id="L19">                    Map.entry(&quot;janvier&quot;, 1),</span>
+<span class="fc" id="L20">                    Map.entry(&quot;fevrier&quot;, 2),</span>
+<span class="fc" id="L21">                    Map.entry(&quot;mars&quot;, 3),</span>
+<span class="fc" id="L22">                    Map.entry(&quot;avril&quot;, 4),</span>
+<span class="fc" id="L23">                    Map.entry(&quot;mai&quot;, 5),</span>
+<span class="fc" id="L24">                    Map.entry(&quot;juin&quot;, 6),</span>
+<span class="fc" id="L25">                    Map.entry(&quot;juillet&quot;, 7),</span>
+<span class="fc" id="L26">                    Map.entry(&quot;aout&quot;, 8),</span>
+<span class="fc" id="L27">                    Map.entry(&quot;septembre&quot;, 9),</span>
+<span class="fc" id="L28">                    Map.entry(&quot;octobre&quot;, 10),</span>
+<span class="fc" id="L29">                    Map.entry(&quot;novembre&quot;, 11),</span>
+<span class="fc" id="L30">                    Map.entry(&quot;decembre&quot;, 12)</span>
+            );
+
+<span class="fc" id="L33">    private static final Map&lt;String, List&lt;String&gt;&gt; ANOMALIES =</span>
+<span class="fc" id="L34">            Map.ofEntries(</span>
+
+<span class="fc" id="L36">                    Map.entry(</span>
+                            &quot;SURCONSOMMATION&quot;,
+<span class="fc" id="L38">                            List.of(</span>
+                                    &quot;surconsommation&quot;,
+                                    &quot;consommation excessive&quot;,
+                                    &quot;consommation anormalement elevee&quot;
+                            )
+                    ),
+
+<span class="fc" id="L45">                    Map.entry(</span>
+                            &quot;DEFAUT_COMMUNICATION&quot;,
+<span class="fc" id="L47">                            List.of(</span>
+                                    &quot;defaut de communication&quot;,
+                                    &quot;defaut communication&quot;,
+                                    &quot;probleme de communication&quot;,
+                                    &quot;compteur muet&quot;
+                            )
+                    ),
+
+<span class="fc" id="L55">                    Map.entry(</span>
+                            &quot;CONSOMMATION_NULLE&quot;,
+<span class="fc" id="L57">                            List.of(</span>
+                                    &quot;consommation nulle&quot;,
+                                    &quot;consommation zero&quot;,
+                                    &quot;aucune consommation&quot;
+                            )
+                    ),
+
+<span class="fc" id="L64">                    Map.entry(</span>
+                            &quot;DEFAUT_MATERIEL&quot;,
+<span class="fc" id="L66">                            List.of(</span>
+                                    &quot;defaut materiel&quot;,
+                                    &quot;panne materielle&quot;,
+                                    &quot;compteur defectueux&quot;,
+                                    &quot;coffret defectueux&quot;
+                            )
+                    ),
+
+<span class="fc" id="L74">                    Map.entry(</span>
+                            &quot;INDEX_INCOHERENT&quot;,
+<span class="fc" id="L76">                            List.of(</span>
+                                    &quot;index incoherent&quot;,
+                                    &quot;incoherence d'index&quot;,
+                                    &quot;index inferieur au precedent&quot;
+                            )
+                    ),
+
+<span class="fc" id="L83">                    Map.entry(</span>
+                            &quot;COMPTEUR_INACCESSIBLE&quot;,
+<span class="fc" id="L85">                            List.of(</span>
+                                    &quot;compteur inaccessible&quot;,
+                                    &quot;compteur inatteignable&quot;,
+                                    &quot;acces impossible au compteur&quot;
+                            )
+                    ),
+
+<span class="fc" id="L92">                    Map.entry(</span>
+                            &quot;SUSPICION_FRAUDE&quot;,
+<span class="fc" id="L94">                            List.of(</span>
+                                    &quot;fraude&quot;,
+                                    &quot;suspicion de fraude&quot;,
+                                    &quot;signes de fraude&quot;,
+                                    &quot;compteur shunte&quot;,
+                                    &quot;manipulation du comptage&quot;
+                            )
+                    ),
+
+<span class="fc" id="L103">                    Map.entry(</span>
+                            &quot;AUCUNE&quot;,
+<span class="fc" id="L105">                            List.of(</span>
+                                    &quot;sans anomalie&quot;,
+                                    &quot;aucune anomalie&quot;,
+                                    &quot;pas d'anomalie&quot;
+                            )
+                    )
+            );
+
+    private final CommuneCatalog communeCatalog;
+
+    public ReleveFilterDictionary(
+            CommuneCatalog communeCatalog
+<span class="fc" id="L117">    ) {</span>
+<span class="fc" id="L118">        this.communeCatalog = communeCatalog;</span>
+<span class="fc" id="L119">    }</span>
+
+    public Map&lt;String, Integer&gt; months() {
+
+<span class="fc" id="L123">        return MONTHS;</span>
+    }
+
+    public Map&lt;String, List&lt;String&gt;&gt; anomalies() {
+
+<span class="fc" id="L128">        return ANOMALIES;</span>
+    }
+
+    public Map&lt;String, String&gt; communes() {
+
+<span class="fc" id="L133">        Map&lt;String, String&gt; result =</span>
+                new LinkedHashMap&lt;&gt;();
+
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        for (String commune : communeCatalog.communes()) {</span>
+
+<span class="fc" id="L138">            result.put(</span>
+<span class="fc" id="L139">                    normalize(commune),</span>
+                    commune
+            );
+<span class="fc" id="L142">        }</span>
+
+<span class="fc" id="L144">        return Collections.unmodifiableMap(result);</span>
+    }
+
+    public static String normalize(String value) {
+
+<span class="fc" id="L149">        return Normalizer.normalize(</span>
+<span class="fc" id="L150">                        value.toLowerCase(Locale.ROOT),</span>
+                        Normalizer.Form.NFD
+                )
+<span class="fc" id="L153">                .replaceAll(&quot;\\p{M}&quot;, &quot;&quot;)</span>
+<span class="fc" id="L154">                .replace('\u2019', '\'')</span>
+<span class="fc" id="L155">                .replace('_', ' ')</span>
+<span class="fc" id="L156">                .replaceAll(&quot;\\s+&quot;, &quot; &quot;)</span>
+<span class="fc" id="L157">                .strip();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

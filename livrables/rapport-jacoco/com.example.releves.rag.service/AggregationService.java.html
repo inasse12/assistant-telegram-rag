@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AggregationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.rag.service</a> &gt; <span class="el_source">AggregationService.java</span></div><h1>AggregationService.java</h1><pre class="source lang-java linenums">package com.example.releves.rag.service;
+
+import com.example.releves.rag.filter.AggregationIntentDetector;
+import com.example.releves.rag.filter.ReleveFilterExtractor;
+import com.example.releves.rag.formatter.ReleveStatsFormatter;
+import com.example.releves.rag.model.AggregationType;
+import com.example.releves.rag.model.ReleveFilter;
+import com.example.releves.rag.model.ReleveStats;
+import com.example.releves.rag.repository.ReleveStatsRepository;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+
+/**
+ * Outil SQL : répond exactement aux questions de total, de moyenne et
+ * de comptage, sans passer par le LLM.
+ */
+@Service
+public class AggregationService {
+
+<span class="fc" id="L25">    private static final Logger log =</span>
+<span class="fc" id="L26">            LoggerFactory.getLogger(AggregationService.class);</span>
+
+    private final AggregationIntentDetector detector;
+    private final ReleveFilterExtractor filterExtractor;
+    private final ReleveStatsRepository repository;
+    private final ReleveStatsFormatter formatter;
+
+    public AggregationService(
+            AggregationIntentDetector detector,
+            ReleveFilterExtractor filterExtractor,
+            ReleveStatsRepository repository,
+            ReleveStatsFormatter formatter
+<span class="fc" id="L38">    ) {</span>
+<span class="fc" id="L39">        this.detector = detector;</span>
+<span class="fc" id="L40">        this.filterExtractor = filterExtractor;</span>
+<span class="fc" id="L41">        this.repository = repository;</span>
+<span class="fc" id="L42">        this.formatter = formatter;</span>
+<span class="fc" id="L43">    }</span>
+
+    public Optional&lt;String&gt; answer(String question) {
+
+<span class="fc" id="L47">        Optional&lt;AggregationType&gt; type = detector.detect(question);</span>
+
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (type.isEmpty()) {</span>
+<span class="fc" id="L50">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L53">        ReleveFilter filter = filterExtractor.extract(question);</span>
+
+<span class="fc" id="L55">        long start = System.nanoTime();</span>
+
+        try {
+
+<span class="fc" id="L59">            ReleveStats stats = repository.compute(filter);</span>
+
+<span class="fc" id="L61">            log.info(</span>
+                    &quot;Agrégation SQL | Type : {} | Filtre : {} | &quot;
+                            + &quot;Relevés : {} | Durée : {} ms&quot;,
+<span class="fc" id="L64">                    type.get(),</span>
+                    filter,
+<span class="fc" id="L66">                    stats.nombreReleves(),</span>
+<span class="fc" id="L67">                    (System.nanoTime() - start) / 1_000_000</span>
+            );
+
+<span class="fc" id="L70">            return Optional.of(formatter.format(type.get(), filter, stats));</span>
+
+<span class="fc" id="L72">        } catch (DataAccessException e) {</span>
+
+<span class="fc" id="L74">            log.warn(</span>
+                    &quot;Agrégation SQL impossible, repli sur le RAG : {}&quot;,
+<span class="fc" id="L76">                    e.getMessage()</span>
+            );
+
+<span class="fc" id="L79">            return Optional.empty();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

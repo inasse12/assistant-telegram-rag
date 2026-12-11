@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RagPromptBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.rag.prompt</a> &gt; <span class="el_source">RagPromptBuilder.java</span></div><h1>RagPromptBuilder.java</h1><pre class="source lang-java linenums">package com.example.releves.rag.prompt;
+
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.chat.prompt.PromptTemplate;
+import org.springframework.ai.chat.prompt.SystemPromptTemplate;
+
+import org.springframework.ai.document.Document;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Component
+public class RagPromptBuilder {
+
+    private final SystemPromptTemplate systemTemplate;
+
+    private final PromptTemplate userTemplate;
+
+    public RagPromptBuilder(
+
+            @Value(&quot;classpath:/templates/rag-system.st&quot;)
+            Resource systemResource,
+
+            @Value(&quot;classpath:/templates/rag-user.st&quot;)
+            Resource userResource
+
+<span class="fc" id="L33">    ) {</span>
+
+<span class="fc" id="L35">        this.systemTemplate =</span>
+                new SystemPromptTemplate(systemResource);
+
+<span class="fc" id="L38">        this.userTemplate =</span>
+                new PromptTemplate(userResource);
+<span class="fc" id="L40">    }</span>
+
+    public Prompt build(
+            String question,
+            List&lt;Document&gt; documents
+    ) {
+
+<span class="fc" id="L47">        String context = buildContext(documents);</span>
+
+<span class="fc" id="L49">        Message systemMessage =</span>
+<span class="fc" id="L50">                systemTemplate.createMessage();</span>
+
+<span class="fc" id="L52">        Message userMessage =</span>
+<span class="fc" id="L53">                userTemplate.createMessage(</span>
+
+<span class="fc" id="L55">                        Map.of(</span>
+                                &quot;context&quot;, context,
+                                &quot;question&quot;, question
+                        )
+                );
+
+<span class="fc" id="L61">        return new Prompt(</span>
+<span class="fc" id="L62">                List.of(</span>
+                        systemMessage,
+                        userMessage
+                )
+        );
+    }
+
+    private String buildContext(
+            List&lt;Document&gt; documents
+    ) {
+
+<span class="fc" id="L73">        return documents.stream()</span>
+
+<span class="fc" id="L75">                .map(Document::getText)</span>
+
+<span class="fc" id="L77">                .collect(</span>
+<span class="fc" id="L78">                        Collectors.joining(</span>
+                                &quot;\n\n--------------------\n\n&quot;
+                        )
+                );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

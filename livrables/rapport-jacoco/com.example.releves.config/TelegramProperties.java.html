@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TelegramProperties.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.config</a> &gt; <span class="el_source">TelegramProperties.java</span></div><h1>TelegramProperties.java</h1><pre class="source lang-java linenums">package com.example.releves.config;
+
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+import java.util.Set;
+
+@ConfigurationProperties(prefix = &quot;app.telegram&quot;)
+public record TelegramProperties(
+        @DefaultValue(&quot;false&quot;) boolean enabled,
+        @DefaultValue(&quot;&quot;) String token,
+        @DefaultValue Set&lt;Long&gt; allowedChatIds,
+        @DefaultValue(&quot;4&quot;) int workers,
+        @DefaultValue(&quot;50&quot;) int queueCapacity
+) {
+
+<span class="fc" id="L18">    public TelegramProperties {</span>
+
+<span class="fc bfc" id="L20" title="All 2 branches covered.">        if (workers &lt;= 0) {</span>
+<span class="fc" id="L21">            throw new IllegalArgumentException(</span>
+                    &quot;Le nombre de threads de traitement doit être positif.&quot;
+            );
+        }
+
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (queueCapacity &lt;= 0) {</span>
+<span class="fc" id="L27">            throw new IllegalArgumentException(</span>
+                    &quot;La capacité de la file d'attente doit être positive.&quot;
+            );
+        }
+
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        allowedChatIds = allowedChatIds == null</span>
+<span class="fc" id="L33">                ? Set.of()</span>
+<span class="fc" id="L34">                : Set.copyOf(allowedChatIds);</span>
+<span class="fc" id="L35">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

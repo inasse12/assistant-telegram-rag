@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReleveFilterBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.rag.filter</a> &gt; <span class="el_source">ReleveFilterBuilder.java</span></div><h1>ReleveFilterBuilder.java</h1><pre class="source lang-java linenums">package com.example.releves.rag.filter;
+
+import com.example.releves.rag.model.ReleveFilter;
+
+import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Component
+<span class="fc" id="L13">public class ReleveFilterBuilder {</span>
+
+    public Filter.Expression build(ReleveFilter filter) {
+
+<span class="fc" id="L17">        FilterExpressionBuilder builder =</span>
+                new FilterExpressionBuilder();
+
+<span class="fc" id="L20">        List&lt;FilterExpressionBuilder.Op&gt; conditions =</span>
+                new ArrayList&lt;&gt;();
+
+<span class="fc" id="L23">        addCondition(</span>
+                builder,
+                conditions,
+                &quot;id_releve&quot;,
+<span class="fc" id="L27">                filter.idReleve()</span>
+        );
+
+<span class="fc" id="L30">        addCondition(</span>
+                builder,
+                conditions,
+                &quot;pdl&quot;,
+<span class="fc" id="L34">                filter.pdl()</span>
+        );
+
+<span class="fc" id="L37">        addCondition(</span>
+                builder,
+                conditions,
+                &quot;annee&quot;,
+<span class="fc" id="L41">                filter.annee()</span>
+        );
+
+<span class="fc" id="L44">        addCondition(</span>
+                builder,
+                conditions,
+                &quot;mois&quot;,
+<span class="fc" id="L48">                filter.mois()</span>
+        );
+
+<span class="fc" id="L51">        addCondition(</span>
+                builder,
+                conditions,
+                &quot;commune&quot;,
+<span class="fc" id="L55">                filter.commune()</span>
+        );
+
+<span class="fc" id="L58">        addCondition(</span>
+                builder,
+                conditions,
+                &quot;anomalie&quot;,
+<span class="fc" id="L62">                filter.anomalie()</span>
+        );
+
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (conditions.isEmpty()) {</span>
+<span class="fc" id="L66">            return null;</span>
+        }
+
+<span class="fc" id="L69">        FilterExpressionBuilder.Op expression =</span>
+<span class="fc" id="L70">                conditions.getFirst();</span>
+
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        for (int i = 1; i &lt; conditions.size(); i++) {</span>
+
+<span class="fc" id="L74">            expression = builder.and(</span>
+                    expression,
+<span class="fc" id="L76">                    conditions.get(i)</span>
+            );
+        }
+
+<span class="fc" id="L80">        return expression.build();</span>
+    }
+
+    private void addCondition(
+            FilterExpressionBuilder builder,
+            List&lt;FilterExpressionBuilder.Op&gt; conditions,
+            String metadataKey,
+            Object value
+    ) {
+
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (value != null) {</span>
+
+<span class="fc" id="L92">            conditions.add(</span>
+<span class="fc" id="L93">                    builder.eq(metadataKey, value)</span>
+            );
+        }
+<span class="fc" id="L96">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

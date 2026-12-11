@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReleveCsvLineParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.releve.reader</a> &gt; <span class="el_source">ReleveCsvLineParser.java</span></div><h1>ReleveCsvLineParser.java</h1><pre class="source lang-java linenums">
+package com.example.releves.releve.reader;
+
+import com.example.releves.releve.model.*;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+
+@Component
+<span class="fc" id="L12">public class ReleveCsvLineParser {</span>
+
+    private static final String SEPARATOR = &quot;;&quot;;
+    private static final int EXPECTED_COLUMNS = 17;
+
+<span class="fc" id="L17">    private static final String[] EXPECTED_HEADER = {</span>
+            &quot;id_releve&quot;,
+            &quot;pdl&quot;,
+            &quot;numero_compteur&quot;,
+            &quot;type_compteur&quot;,
+            &quot;segment&quot;,
+            &quot;commune&quot;,
+            &quot;code_postal&quot;,
+            &quot;puissance_souscrite_kva&quot;,
+            &quot;option_tarifaire&quot;,
+            &quot;date_releve&quot;,
+            &quot;type_releve&quot;,
+            &quot;index_base_kwh&quot;,
+            &quot;index_hp_kwh&quot;,
+            &quot;index_hc_kwh&quot;,
+            &quot;consommation_kwh&quot;,
+            &quot;anomalie&quot;,
+            &quot;commentaire&quot;
+    };
+
+
+    public void validateHeader(String header) {
+
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (header == null) {</span>
+<span class="fc" id="L41">            throw new IllegalArgumentException(</span>
+                    &quot;Le fichier CSV est vide.&quot;
+            );
+        }
+
+
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (header.startsWith(&quot;\uFEFF&quot;)) {</span>
+<span class="fc" id="L48">            header = header.substring(1);</span>
+        }
+
+<span class="fc" id="L51">        String[] columns = header.split(SEPARATOR, -1);</span>
+
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (columns.length != EXPECTED_COLUMNS) {</span>
+<span class="fc" id="L54">            throw new IllegalArgumentException(</span>
+                    &quot;Nombre de colonnes incorrect dans l'en-tête : &quot;
+                            + columns.length
+                            + &quot; au lieu de &quot;
+                            + EXPECTED_COLUMNS
+            );
+        }
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        for (int i = 0; i &lt; EXPECTED_COLUMNS; i++) {</span>
+
+<span class="fc" id="L64">            columns[i] = columns[i].strip();</span>
+
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            if (!EXPECTED_HEADER[i].equals(columns[i])) {</span>
+<span class="fc" id="L67">                throw new IllegalArgumentException(</span>
+                        &quot;En-tête incorrect à la colonne &quot;
+                                + (i + 1)
+                                + &quot; : attendu '&quot;
+                                + EXPECTED_HEADER[i]
+                                + &quot;', trouvé '&quot;
+                                + columns[i]
+                                + &quot;'.&quot;
+                );
+            }
+        }
+<span class="fc" id="L78">    }</span>
+
+
+    public Releve parseLine(String line) {
+
+<span class="fc" id="L83">        String[] columns = line.split(SEPARATOR, -1);</span>
+
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (columns.length != EXPECTED_COLUMNS) {</span>
+<span class="fc" id="L86">            throw new IllegalArgumentException(</span>
+                    &quot;Nombre de colonnes incorrect : &quot;
+                            + columns.length
+                            + &quot; au lieu de &quot;
+                            + EXPECTED_COLUMNS
+            );
+        }
+
+<span class="fc" id="L94">        String idReleve = required(columns[0], &quot;id_releve&quot;);</span>
+<span class="fc" id="L95">        String pdl = required(columns[1], &quot;pdl&quot;);</span>
+<span class="fc" id="L96">        String numeroCompteur = required(columns[2], &quot;numero_compteur&quot;);</span>
+
+<span class="fc" id="L98">        TypeCompteur typeCompteur =</span>
+<span class="fc" id="L99">                parseEnum(columns[3], &quot;type_compteur&quot;, TypeCompteur.class);</span>
+
+<span class="fc" id="L101">        Segment segment =</span>
+<span class="fc" id="L102">                parseEnum(columns[4], &quot;segment&quot;, Segment.class);</span>
+
+<span class="fc" id="L104">        String commune = required(columns[5], &quot;commune&quot;);</span>
+<span class="fc" id="L105">        String codePostal = required(columns[6], &quot;code_postal&quot;);</span>
+
+<span class="fc" id="L107">        int puissanceSouscriteKva =</span>
+<span class="fc" id="L108">                parseRequiredInteger(</span>
+                        columns[7],
+                        &quot;puissance_souscrite_kva&quot;
+                );
+
+<span class="fc" id="L113">        OptionTarifaire optionTarifaire =</span>
+<span class="fc" id="L114">                parseEnum(</span>
+                        columns[8],
+                        &quot;option_tarifaire&quot;,
+                        OptionTarifaire.class
+                );
+
+<span class="fc" id="L120">        LocalDate dateReleve =</span>
+<span class="fc" id="L121">                parseDate(columns[9], &quot;date_releve&quot;);</span>
+
+<span class="fc" id="L123">        TypeReleve typeReleve =</span>
+<span class="fc" id="L124">                parseEnum(columns[10], &quot;type_releve&quot;, TypeReleve.class);</span>
+
+<span class="fc" id="L126">        Integer indexBaseKwh =</span>
+<span class="fc" id="L127">                parseOptionalInteger(columns[11], &quot;index_base_kwh&quot;);</span>
+
+<span class="fc" id="L129">        Integer indexHpKwh =</span>
+<span class="fc" id="L130">                parseOptionalInteger(columns[12], &quot;index_hp_kwh&quot;);</span>
+
+<span class="fc" id="L132">        Integer indexHcKwh =</span>
+<span class="fc" id="L133">                parseOptionalInteger(columns[13], &quot;index_hc_kwh&quot;);</span>
+
+<span class="fc" id="L135">        int consommationKwh =</span>
+<span class="fc" id="L136">                parseRequiredInteger(</span>
+                        columns[14],
+                        &quot;consommation_kwh&quot;
+                );
+
+<span class="fc" id="L141">        Anomalie anomalie =</span>
+<span class="fc" id="L142">                parseEnum(columns[15], &quot;anomalie&quot;, Anomalie.class);</span>
+
+
+<span class="fc" id="L145">        String commentaire = columns[16].strip();</span>
+
+<span class="fc" id="L147">        return new Releve(</span>
+                idReleve,
+                pdl,
+                numeroCompteur,
+                typeCompteur,
+                segment,
+                commune,
+                codePostal,
+                puissanceSouscriteKva,
+                optionTarifaire,
+                dateReleve,
+                typeReleve,
+                indexBaseKwh,
+                indexHpKwh,
+                indexHcKwh,
+                consommationKwh,
+                anomalie,
+                commentaire
+        );
+    }
+
+
+    private String required(String value, String fieldName) {
+
+<span class="pc bpc" id="L171" title="1 of 4 branches missed.">        if (value == null || value.isBlank()) {</span>
+<span class="fc" id="L172">            throw new IllegalArgumentException(</span>
+                    &quot;Le champ '&quot; + fieldName + &quot;' est obligatoire.&quot;
+            );
+        }
+
+<span class="fc" id="L177">        return value.strip();</span>
+    }
+
+
+    private int parseRequiredInteger(
+            String value,
+            String fieldName
+    ) {
+
+<span class="fc" id="L186">        String cleanedValue = required(value, fieldName);</span>
+
+        try {
+<span class="fc" id="L189">            return Integer.parseInt(cleanedValue);</span>
+
+<span class="fc" id="L191">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L192">            throw new IllegalArgumentException(</span>
+                    &quot;Valeur numérique invalide pour le champ '&quot;
+                            + fieldName
+                            + &quot;' : '&quot;
+                            + cleanedValue
+                            + &quot;'.&quot;
+            );
+        }
+    }
+
+
+    private Integer parseOptionalInteger(
+            String value,
+            String fieldName
+    ) {
+
+<span class="pc bpc" id="L208" title="1 of 4 branches missed.">        if (value == null || value.isBlank()) {</span>
+<span class="fc" id="L209">            return null;</span>
+        }
+
+<span class="fc" id="L212">        String cleanedValue = value.strip();</span>
+
+        try {
+<span class="fc" id="L215">            return Integer.parseInt(cleanedValue);</span>
+
+<span class="fc" id="L217">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L218">            throw new IllegalArgumentException(</span>
+                    &quot;Valeur numérique invalide pour le champ '&quot;
+                            + fieldName
+                            + &quot;' : '&quot;
+                            + cleanedValue
+                            + &quot;'.&quot;
+            );
+        }
+    }
+
+
+    private &lt;E extends Enum&lt;E&gt;&gt; E parseEnum(
+            String value,
+            String fieldName,
+            Class&lt;E&gt; enumType
+    ) {
+
+<span class="fc" id="L235">        String cleanedValue = required(value, fieldName);</span>
+
+        try {
+<span class="fc" id="L238">            return Enum.valueOf(enumType, cleanedValue);</span>
+
+<span class="fc" id="L240">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L241">            throw new IllegalArgumentException(</span>
+                    &quot;Valeur invalide pour le champ '&quot;
+                            + fieldName
+                            + &quot;' : '&quot;
+                            + cleanedValue
+                            + &quot;'. Valeurs autorisées : &quot;
+<span class="fc" id="L247">                            + Arrays.toString(enumType.getEnumConstants())</span>
+                            + &quot;.&quot;
+            );
+        }
+    }
+
+
+    private LocalDate parseDate(
+            String value,
+            String fieldName
+    ) {
+
+<span class="fc" id="L259">        String cleanedValue = required(value, fieldName);</span>
+
+        try {
+<span class="fc" id="L262">            return LocalDate.parse(cleanedValue);</span>
+
+<span class="fc" id="L264">        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L265">            throw new IllegalArgumentException(</span>
+                    &quot;Date invalide pour le champ '&quot;
+                            + fieldName
+                            + &quot;' : '&quot;
+                            + cleanedValue
+                            + &quot;'. Format attendu : yyyy-MM-dd.&quot;
+            );
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

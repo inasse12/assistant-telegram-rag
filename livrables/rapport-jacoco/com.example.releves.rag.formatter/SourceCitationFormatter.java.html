@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SourceCitationFormatter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.rag.formatter</a> &gt; <span class="el_source">SourceCitationFormatter.java</span></div><h1>SourceCitationFormatter.java</h1><pre class="source lang-java linenums">package com.example.releves.rag.formatter;
+
+import org.springframework.ai.document.Document;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+
+public final class SourceCitationFormatter {
+
+    private static final int MAX_SOURCES = 3;
+
+<span class="fc" id="L19">    private static final Pattern ID_RELEVE = Pattern.compile(&quot;REL-\\d{7}&quot;);</span>
+
+<span class="fc" id="L21">    private static final Pattern DATE_RELEVE =</span>
+<span class="fc" id="L22">            Pattern.compile(&quot;effectué le (\\d{2}/\\d{2}/\\d{4})&quot;);</span>
+
+<span class="fc" id="L24">    private static final Pattern SECTION_SOURCES =</span>
+<span class="fc" id="L25">            Pattern.compile(&quot;(?is)\\s*\\**\\s*sources\\s*:\\s*\\**.*&quot;);</span>
+
+<span class="fc" id="L27">    private static final Pattern KWH_REPONSE =</span>
+<span class="fc" id="L28">            Pattern.compile(&quot;(\\d[\\d\\s\\u00a0\\u202f]*)\\s*kWh&quot;);</span>
+
+    private SourceCitationFormatter() {
+    }
+
+    public static String normalize(String answer, List&lt;Document&gt; documents) {
+
+<span class="fc bfc" id="L35" title="All 6 branches covered.">        if (answer == null || documents == null || documents.isEmpty()) {</span>
+<span class="fc" id="L36">            return answer;</span>
+        }
+
+<span class="fc" id="L39">        Map&lt;String, Document&gt; parId = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        for (Document document : documents) {</span>
+<span class="fc" id="L41">            Object id = document.getMetadata().get(&quot;id_releve&quot;);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">            if (id != null) {</span>
+<span class="fc" id="L43">                parId.put(id.toString(), document);</span>
+            }
+<span class="fc" id="L45">        }</span>
+
+<span class="fc" id="L47">        Matcher section = SECTION_SOURCES.matcher(answer);</span>
+
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (!section.find()) {</span>
+<span class="fc" id="L50">            return remplacerIdentifiants(answer, parId);</span>
+        }
+
+<span class="fc" id="L53">        String corps = answer.substring(0, section.start()).stripTrailing();</span>
+<span class="fc" id="L54">        String sources = answer.substring(section.start());</span>
+
+<span class="fc" id="L56">        List&lt;Document&gt; cites = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L57">        Matcher id = ID_RELEVE.matcher(sources);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        while (id.find()) {</span>
+<span class="fc" id="L59">            Document document = parId.get(id.group());</span>
+<span class="fc bfc" id="L60" title="All 4 branches covered.">            if (document != null &amp;&amp; !cites.contains(document)) {</span>
+<span class="fc" id="L61">                cites.add(document);</span>
+            }
+<span class="fc" id="L63">        }</span>
+
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (cites.isEmpty()) {</span>
+<span class="fc" id="L66">            return remplacerIdentifiants(corps, parId) + &quot;\n\n&quot;</span>
+<span class="fc" id="L67">                    + nettoyerSection(sources);</span>
+        }
+
+<span class="fc" id="L70">        List&lt;Document&gt; retenus = filtrer(corps, cites);</span>
+
+<span class="fc" id="L72">        StringBuilder result = new StringBuilder(</span>
+<span class="fc" id="L73">                remplacerIdentifiants(corps, parId));</span>
+<span class="fc" id="L74">        result.append(&quot;\n\nSources :&quot;);</span>
+<span class="fc" id="L75">        Set&lt;String&gt; deja = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        for (Document document : retenus) {</span>
+<span class="fc" id="L77">            String ligne = citation(document);</span>
+<span class="pc bpc" id="L78" title="2 of 4 branches missed.">            if (ligne != null &amp;&amp; deja.add(ligne)) {</span>
+<span class="fc" id="L79">                result.append(&quot;\n- &quot;).append(ligne);</span>
+            }
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (deja.size() == MAX_SOURCES) {</span>
+<span class="fc" id="L82">                break;</span>
+            }
+<span class="fc" id="L84">        }</span>
+<span class="fc" id="L85">        return result.toString();</span>
+    }
+
+    private static List&lt;Document&gt; filtrer(String corps, List&lt;Document&gt; cites) {
+
+<span class="fc" id="L90">        Set&lt;String&gt; valeurs = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L91">        Matcher kwh = KWH_REPONSE.matcher(corps);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        while (kwh.find()) {</span>
+<span class="fc" id="L93">            valeurs.add(kwh.group(1).replaceAll(&quot;[\\s\\u00a0\\u202f]&quot;, &quot;&quot;));</span>
+        }
+
+<span class="fc" id="L96">        List&lt;Document&gt; retenus = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        for (Document document : cites) {</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">            String texte = document.getText() == null ? &quot;&quot; : document.getText();</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">            for (String valeur : valeurs) {</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">                if (texte.matches(&quot;(?s).*\\best de &quot; + valeur + &quot; kWh.*&quot;)) {</span>
+<span class="fc" id="L101">                    retenus.add(document);</span>
+<span class="fc" id="L102">                    break;</span>
+                }
+<span class="fc" id="L104">            }</span>
+<span class="fc" id="L105">        }</span>
+
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (retenus.isEmpty()) {</span>
+<span class="fc" id="L108">            retenus.add(cites.get(0));</span>
+        }
+<span class="fc" id="L110">        return retenus;</span>
+    }
+
+    private static String remplacerIdentifiants(String texte,
+                                                Map&lt;String, Document&gt; parId) {
+<span class="fc" id="L115">        Matcher matcher = ID_RELEVE.matcher(texte);</span>
+<span class="fc" id="L116">        StringBuilder result = new StringBuilder();</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        while (matcher.find()) {</span>
+<span class="fc" id="L118">            Document document = parId.get(matcher.group());</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">            String citation = document == null ? null : citation(document);</span>
+<span class="fc" id="L120">            matcher.appendReplacement(result, Matcher.quoteReplacement(</span>
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">                    citation == null ? matcher.group() : citation));</span>
+<span class="fc" id="L122">        }</span>
+<span class="fc" id="L123">        matcher.appendTail(result);</span>
+<span class="fc" id="L124">        return result.toString();</span>
+    }
+
+    private static String nettoyerSection(String sources) {
+<span class="fc" id="L128">        return sources.strip().replace(&quot;, relevé du &quot;, &quot;, &quot;);</span>
+    }
+
+    private static String citation(Document document) {
+<span class="fc" id="L132">        Object pdl = document.getMetadata().get(&quot;pdl&quot;);</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        String texte = document.getText() == null ? &quot;&quot; : document.getText();</span>
+<span class="fc" id="L134">        Matcher date = DATE_RELEVE.matcher(texte);</span>
+<span class="pc bpc" id="L135" title="2 of 4 branches missed.">        if (pdl == null || !date.find()) {</span>
+<span class="nc" id="L136">            return null;</span>
+        }
+<span class="fc" id="L138">        return &quot;PDL &quot; + pdl + &quot;, &quot; + date.group(1);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

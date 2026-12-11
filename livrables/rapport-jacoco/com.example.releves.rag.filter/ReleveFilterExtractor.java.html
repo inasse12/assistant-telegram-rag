@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReleveFilterExtractor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.rag.filter</a> &gt; <span class="el_source">ReleveFilterExtractor.java</span></div><h1>ReleveFilterExtractor.java</h1><pre class="source lang-java linenums">package com.example.releves.rag.filter;
+
+import com.example.releves.rag.model.ReleveFilter;
+
+import org.springframework.stereotype.Component;
+
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Component
+public class ReleveFilterExtractor {
+
+<span class="fc" id="L16">    private static final Pattern ID_RELEVE_PATTERN =</span>
+<span class="fc" id="L17">            Pattern.compile(</span>
+                    &quot;\\bREL-\\d{7}\\b&quot;,
+                    Pattern.CASE_INSENSITIVE
+            );
+
+<span class="fc" id="L22">    private static final Pattern PDL_PATTERN =</span>
+<span class="fc" id="L23">            Pattern.compile(</span>
+                    &quot;(?&lt;!\\d)\\d{14}(?!\\d)&quot;
+            );
+
+<span class="fc" id="L27">    private static final Pattern YEAR_PATTERN =</span>
+<span class="fc" id="L28">            Pattern.compile(</span>
+                    &quot;\\b(?:19|20)\\d{2}\\b&quot;
+            );
+
+<span class="fc" id="L32">    private static final Pattern NUMERIC_DATE_PATTERN =</span>
+<span class="fc" id="L33">            Pattern.compile(</span>
+                    &quot;\\b\\d{1,2}[/.-](0?[1-9]|1[0-2])&quot;
+                            + &quot;[/.-](?:19|20)\\d{2}\\b&quot;
+            );
+
+    private final ReleveFilterDictionary dictionary;
+
+    public ReleveFilterExtractor(
+            ReleveFilterDictionary dictionary
+<span class="fc" id="L42">    ) {</span>
+
+<span class="fc" id="L44">        this.dictionary = dictionary;</span>
+<span class="fc" id="L45">    }</span>
+
+    public ReleveFilter extract(String question) {
+
+<span class="fc bfc" id="L49" title="All 4 branches covered.">        if (question == null || question.isBlank()) {</span>
+
+<span class="fc" id="L51">            throw new IllegalArgumentException(</span>
+                    &quot;La question est obligatoire.&quot;
+            );
+        }
+
+<span class="fc" id="L56">        String normalizedQuestion =</span>
+<span class="fc" id="L57">                ReleveFilterDictionary.normalize(question);</span>
+
+<span class="fc" id="L59">        return new ReleveFilter(</span>
+
+<span class="fc" id="L61">                extractIdReleve(question),</span>
+
+<span class="fc" id="L63">                extractPdl(question),</span>
+
+<span class="fc" id="L65">                extractYear(normalizedQuestion),</span>
+
+<span class="fc" id="L67">                extractMonth(normalizedQuestion),</span>
+
+<span class="fc" id="L69">                extractCommune(normalizedQuestion),</span>
+
+<span class="fc" id="L71">                extractAnomalie(normalizedQuestion)</span>
+        );
+    }
+
+    private String extractIdReleve(String question) {
+
+<span class="fc" id="L77">        return extractUniqueMatch(</span>
+                ID_RELEVE_PATTERN,
+<span class="fc" id="L79">                question.toUpperCase(Locale.ROOT)</span>
+        );
+    }
+
+    private String extractPdl(String question) {
+
+<span class="fc" id="L85">        return extractUniqueMatch(</span>
+                PDL_PATTERN,
+                question
+        );
+    }
+
+    private Integer extractYear(String question) {
+
+<span class="fc" id="L93">        String year = extractUniqueMatch(</span>
+                YEAR_PATTERN,
+                question
+        );
+
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        return year == null</span>
+<span class="fc" id="L99">                ? null</span>
+<span class="fc" id="L100">                : Integer.valueOf(year);</span>
+    }
+
+    private Integer extractMonth(String question) {
+
+<span class="fc" id="L105">        Set&lt;Integer&gt; matches =</span>
+                new LinkedHashSet&lt;&gt;();
+
+<span class="fc" id="L108">        dictionary.months().forEach((month, value) -&gt; {</span>
+
+<span class="fc bfc" id="L110" title="All 2 branches covered.">            if (containsExpression(question, month)) {</span>
+<span class="fc" id="L111">                matches.add(value);</span>
+            }
+<span class="fc" id="L113">        });</span>
+
+<span class="fc" id="L115">        Matcher dateMatcher =</span>
+<span class="fc" id="L116">                NUMERIC_DATE_PATTERN.matcher(question);</span>
+
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        while (dateMatcher.find()) {</span>
+
+<span class="fc" id="L120">            matches.add(</span>
+<span class="fc" id="L121">                    Integer.valueOf(dateMatcher.group(1))</span>
+            );
+        }
+
+<span class="fc" id="L125">        return uniqueValue(matches);</span>
+    }
+
+    private String extractCommune(String question) {
+
+<span class="fc" id="L130">        Set&lt;String&gt; matches =</span>
+                new LinkedHashSet&lt;&gt;();
+
+<span class="fc" id="L133">        dictionary.communes().forEach(</span>
+                (normalizedCommune, originalCommune) -&gt; {
+
+<span class="fc bfc" id="L136" title="All 2 branches covered.">                    if (containsExpression(</span>
+                            question,
+                            normalizedCommune
+                    )) {
+
+<span class="fc" id="L141">                        matches.add(originalCommune);</span>
+                    }
+<span class="fc" id="L143">                }</span>
+        );
+
+<span class="fc" id="L146">        return uniqueValue(matches);</span>
+    }
+
+    private String extractAnomalie(String question) {
+
+<span class="fc" id="L151">        Set&lt;String&gt; matches =</span>
+                new LinkedHashSet&lt;&gt;();
+
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        for (var entry : dictionary.anomalies().entrySet()) {</span>
+
+<span class="fc" id="L156">            String anomalyCode = entry.getKey();</span>
+
+<span class="fc" id="L158">            String normalizedCode =</span>
+<span class="fc" id="L159">                    ReleveFilterDictionary.normalize(</span>
+                            anomalyCode
+                    );
+
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            if (!anomalyCode.equals(&quot;AUCUNE&quot;)</span>
+<span class="fc bfc" id="L164" title="All 2 branches covered.">                    &amp;&amp; containsExpression(</span>
+                    question,
+                    normalizedCode
+            )) {
+
+<span class="fc" id="L169">                matches.add(anomalyCode);</span>
+            }
+
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            for (String synonym : entry.getValue()) {</span>
+
+<span class="fc bfc" id="L174" title="All 2 branches covered.">                if (containsExpression(question, synonym)) {</span>
+
+<span class="fc" id="L176">                    matches.add(anomalyCode);</span>
+
+<span class="fc" id="L178">                    break;</span>
+                }
+<span class="fc" id="L180">            }</span>
+<span class="fc" id="L181">        }</span>
+
+<span class="fc" id="L183">        return uniqueValue(matches);</span>
+    }
+
+    private String extractUniqueMatch(
+            Pattern pattern,
+            String question
+    ) {
+
+<span class="fc" id="L191">        Matcher matcher = pattern.matcher(question);</span>
+
+<span class="fc" id="L193">        Set&lt;String&gt; matches =</span>
+                new LinkedHashSet&lt;&gt;();
+
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        while (matcher.find()) {</span>
+
+<span class="fc" id="L198">            matches.add(matcher.group());</span>
+        }
+
+<span class="fc" id="L201">        return uniqueValue(matches);</span>
+    }
+
+    private boolean containsExpression(
+            String question,
+            String expression
+    ) {
+
+<span class="fc" id="L209">        String regex =</span>
+                &quot;(?&lt;![\\p{L}\\p{N}])&quot;
+<span class="fc" id="L211">                        + Pattern.quote(expression)</span>
+                        + &quot;(?![\\p{L}\\p{N}])&quot;;
+
+<span class="fc" id="L214">        return Pattern.compile(regex)</span>
+<span class="fc" id="L215">                .matcher(question)</span>
+<span class="fc" id="L216">                .find();</span>
+    }
+
+    private &lt;T&gt; T uniqueValue(Set&lt;T&gt; values) {
+
+<span class="fc bfc" id="L221" title="All 2 branches covered.">        return values.size() == 1</span>
+<span class="fc" id="L222">                ? values.iterator().next()</span>
+<span class="fc" id="L223">                : null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IndexingProgress.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.indexation.model</a> &gt; <span class="el_source">IndexingProgress.java</span></div><h1>IndexingProgress.java</h1><pre class="source lang-java linenums">package com.example.releves.indexation.model;
+
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.time.Duration;
+import java.util.Locale;
+
+public class IndexingProgress {
+
+<span class="fc" id="L12">    private static final Logger log =</span>
+<span class="fc" id="L13">            LoggerFactory.getLogger(IndexingProgress.class);</span>
+<span class="fc" id="L14">    private final long startNanos = System.nanoTime();</span>
+    private final long expectedTotal;
+
+    private long indexedCount;
+    private long skippedCount;
+    private long batchNumber;
+
+<span class="fc" id="L21">    public IndexingProgress(long expectedTotal) {</span>
+<span class="fc" id="L22">        this.expectedTotal = expectedTotal;</span>
+<span class="fc" id="L23">    }</span>
+
+    public void recordBatch(BatchResult result) {
+
+<span class="fc" id="L27">        indexedCount += result.indexedCount();</span>
+<span class="fc" id="L28">        skippedCount += result.skippedCount();</span>
+<span class="fc" id="L29">        batchNumber++;</span>
+
+<span class="fc" id="L31">        logProgress();</span>
+<span class="fc" id="L32">    }</span>
+
+    public long nextBatchNumber() {
+<span class="fc" id="L35">        return batchNumber + 1;</span>
+    }
+
+    public long getProcessedCount() {
+<span class="fc" id="L39">        return indexedCount + skippedCount;</span>
+    }
+
+    public Duration getElapsedTime() {
+<span class="fc" id="L43">        return Duration.ofNanos(</span>
+<span class="fc" id="L44">                System.nanoTime() - startNanos</span>
+        );
+    }
+
+    public double getIndexingRate() {
+<span class="fc" id="L49">        return indexedCount / elapsedSeconds();</span>
+    }
+
+    public double getProcessingRate() {
+<span class="fc" id="L53">        return getProcessedCount() / elapsedSeconds();</span>
+    }
+
+    public double getPercentage() {
+
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (expectedTotal == 0) {</span>
+<span class="fc" id="L59">            return 100.0;</span>
+        }
+
+<span class="fc" id="L62">        return Math.min(</span>
+<span class="fc" id="L63">                getProcessedCount() * 100.0 / expectedTotal,</span>
+                100.0
+        );
+    }
+
+    public Duration getEstimatedRemainingTime() {
+
+<span class="fc" id="L70">        long remaining = Math.max(</span>
+<span class="fc" id="L71">                expectedTotal - getProcessedCount(),</span>
+                0
+        );
+
+<span class="fc" id="L75">        double rate = getProcessingRate();</span>
+
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        long seconds = rate &gt; 0</span>
+<span class="fc" id="L78">                ? (long) Math.ceil(remaining / rate)</span>
+<span class="fc" id="L79">                : 0;</span>
+
+<span class="fc" id="L81">        return Duration.ofSeconds(seconds);</span>
+    }
+
+    public IndexingResult toResult(
+            long rejectedCount,
+            long tableSizeBytes
+    ) {
+
+<span class="fc" id="L89">        Duration duration = getElapsedTime();</span>
+
+<span class="fc" id="L91">        double seconds = Math.max(</span>
+<span class="fc" id="L92">                duration.toNanos() / 1_000_000_000.0,</span>
+                0.001
+        );
+
+<span class="fc" id="L96">        return new IndexingResult(</span>
+                indexedCount,
+                skippedCount,
+                rejectedCount,
+<span class="fc" id="L100">                duration.toMillis(),</span>
+                indexedCount / seconds,
+                tableSizeBytes
+        );
+    }
+
+    public void logFailure(Throwable exception) {
+
+<span class="fc" id="L108">        log.error(</span>
+                &quot;Indexation interrompue | &quot;
+                        + &quot;Lots terminés : {} | &quot;
+                        + &quot;Indexés : {} | Ignorés : {}&quot;,
+<span class="fc" id="L112">                batchNumber,</span>
+<span class="fc" id="L113">                indexedCount,</span>
+<span class="fc" id="L114">                skippedCount,</span>
+                exception
+        );
+<span class="fc" id="L117">    }</span>
+
+    private double elapsedSeconds() {
+
+<span class="fc" id="L121">        return Math.max(</span>
+<span class="fc" id="L122">                getElapsedTime().toNanos()</span>
+                        / 1_000_000_000.0,
+                0.001
+        );
+    }
+
+    private void logProgress() {
+
+<span class="fc" id="L130">        log.info(</span>
+                &quot;Lot {} terminé | &quot;
+                        + &quot;Traités : {}/{} ({} %) | &quot;
+                        + &quot;Indexés : {} | Ignorés : {} | &quot;
+                        + &quot;Débit : {} documents/s | &quot;
+                        + &quot;Durée : {} | Temps restant estimé : {}&quot;,
+<span class="fc" id="L136">                batchNumber,</span>
+<span class="fc" id="L137">                getProcessedCount(),</span>
+<span class="fc" id="L138">                expectedTotal,</span>
+<span class="fc" id="L139">                format(getPercentage()),</span>
+<span class="fc" id="L140">                indexedCount,</span>
+<span class="fc" id="L141">                skippedCount,</span>
+<span class="fc" id="L142">                format(getIndexingRate()),</span>
+<span class="fc" id="L143">                getElapsedTime(),</span>
+<span class="fc" id="L144">                getEstimatedRemainingTime()</span>
+        );
+<span class="fc" id="L146">    }</span>
+
+    private String format(double value) {
+<span class="fc" id="L149">        return String.format(Locale.FRANCE, &quot;%.2f&quot;, value);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,12 @@
+package com.example.releves.releve.model;
+
+public enum Anomalie {
+    AUCUNE,
+    SURCONSOMMATION,
+    DEFAUT_COMMUNICATION,
+    CONSOMMATION_NULLE,
+    DEFAUT_MATERIEL,
+    INDEX_INCOHERENT,
+    COMPTEUR_INACCESSIBLE,
+    SUSPICION_FRAUDE
+}

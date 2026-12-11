@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReleveCsvReader.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.releve.reader</a> &gt; <span class="el_source">ReleveCsvReader.java</span></div><h1>ReleveCsvReader.java</h1><pre class="source lang-java linenums">
+package com.example.releves.releve.reader;
+
+import com.example.releves.releve.model.Releve;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+@Component
+public class ReleveCsvReader {
+
+<span class="fc" id="L20">    private static final Logger log =</span>
+<span class="fc" id="L21">            LoggerFactory.getLogger(ReleveCsvReader.class);</span>
+
+    private final ReleveCsvLineParser lineParser;
+    private final ReleveValidator validator;
+
+    public ReleveCsvReader(
+            ReleveCsvLineParser lineParser,
+            ReleveValidator validator
+<span class="fc" id="L29">    ) {</span>
+<span class="fc" id="L30">        this.lineParser = lineParser;</span>
+<span class="fc" id="L31">        this.validator = validator;</span>
+<span class="fc" id="L32">    }</span>
+
+
+    public ReadSummary read(
+            Path path,
+            Consumer&lt;Releve&gt; releveHandler,
+            Consumer&lt;RejectedLine&gt; rejectionHandler,
+            int limit
+
+    ) throws IOException {
+
+<span class="fc" id="L43">        Objects.requireNonNull(path, &quot;Le chemin du fichier est obligatoire.&quot;);</span>
+<span class="fc" id="L44">        Objects.requireNonNull(releveHandler, &quot;Le releveHandler est obligatoire.&quot;);</span>
+<span class="fc" id="L45">        Objects.requireNonNull(rejectionHandler, &quot;Le rejectionHandler est obligatoire.&quot;);</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (limit &lt; 0) {</span>
+<span class="fc" id="L47">            throw new IllegalArgumentException(</span>
+                    &quot;La limite ne peut pas être négative.&quot;
+            );
+        }
+
+<span class="fc" id="L52">        long readCount = 0;</span>
+<span class="fc" id="L53">        long rejectedCount = 0;</span>
+<span class="fc" id="L54">        long lineNumber = 0;</span>
+
+<span class="fc" id="L56">        try (BufferedReader reader =</span>
+<span class="fc" id="L57">                     Files.newBufferedReader(path, StandardCharsets.UTF_8)) {</span>
+
+<span class="fc" id="L59">            String header = reader.readLine();</span>
+<span class="fc" id="L60">            lineNumber++;</span>
+
+<span class="fc" id="L62">            lineParser.validateHeader(header);</span>
+
+            String line;
+
+<span class="fc bfc" id="L66" title="All 6 branches covered.">            while ((line = reader.readLine()) != null</span>
+                    &amp;&amp; (limit == 0 || readCount &lt; limit)) {
+
+<span class="fc" id="L69">                lineNumber++;</span>
+                Releve releve;
+
+                try {
+<span class="fc" id="L73">                     releve = lineParser.parseLine(line);</span>
+
+<span class="fc" id="L75">                    validator.validate(releve);</span>
+
+
+<span class="fc" id="L78">                } catch (IllegalArgumentException e) {</span>
+
+<span class="fc" id="L80">                    rejectedCount++;</span>
+
+<span class="fc" id="L82">                    RejectedLine rejectedLine =</span>
+<span class="fc" id="L83">                            new RejectedLine(lineNumber, e.getMessage());</span>
+
+<span class="fc" id="L85">                    rejectionHandler.accept(rejectedLine);</span>
+
+<span class="fc" id="L87">                    log.warn(</span>
+                            &quot;Ligne {} rejetée : {}&quot;,
+<span class="fc" id="L89">                            lineNumber,</span>
+<span class="fc" id="L90">                            e.getMessage()</span>
+                    );
+<span class="fc" id="L92">                    continue;</span>
+<span class="fc" id="L93">                }</span>
+<span class="fc" id="L94">                releveHandler.accept(releve);</span>
+<span class="fc" id="L95">                readCount++;</span>
+<span class="fc" id="L96">            }</span>
+        }
+
+<span class="fc" id="L99">        log.info(</span>
+                &quot;Lecture CSV terminée : {} relevés lus, {} lignes rejetées.&quot;,
+<span class="fc" id="L101">                readCount,</span>
+<span class="fc" id="L102">                rejectedCount</span>
+        );
+
+<span class="fc" id="L105">        return new ReadSummary(readCount, rejectedCount);</span>
+    }
+
+
+    public long countDataLines(Path path) throws IOException {
+
+<span class="fc" id="L111">        Objects.requireNonNull(</span>
+                path,
+                &quot;Le chemin du fichier est obligatoire.&quot;
+        );
+
+<span class="fc" id="L116">        try (BufferedReader reader = Files.newBufferedReader(</span>
+                path,
+                StandardCharsets.UTF_8
+        )) {
+
+<span class="fc" id="L121">            String header = reader.readLine();</span>
+
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            if (header == null) {</span>
+<span class="fc" id="L124">                throw new IllegalArgumentException(</span>
+                        &quot;Le fichier CSV est vide.&quot;
+                );
+            }
+
+<span class="fc" id="L129">            lineParser.validateHeader(header);</span>
+
+<span class="fc" id="L131">            long count = 0;</span>
+
+<span class="fc bfc" id="L133" title="All 2 branches covered.">            while (reader.readLine() != null) {</span>
+<span class="fc" id="L134">                count++;</span>
+            }
+
+<span class="fc" id="L137">            return count;</span>
+        }
+    }
+
+
+<span class="fc" id="L142">    public record ReadSummary(</span>
+            long readCount,
+            long rejectedCount
+    ) {}
+
+<span class="fc" id="L147">    public record RejectedLine(</span>
+            long lineNumber,
+            String reason
+    ) {}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

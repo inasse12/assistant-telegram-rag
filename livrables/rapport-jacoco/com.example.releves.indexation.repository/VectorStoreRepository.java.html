@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>VectorStoreRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.indexation.repository</a> &gt; <span class="el_source">VectorStoreRepository.java</span></div><h1>VectorStoreRepository.java</h1><pre class="source lang-java linenums">package com.example.releves.indexation.repository;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+@Repository
+public class VectorStoreRepository {
+
+    private final JdbcTemplate jdbcTemplate;
+
+<span class="fc" id="L17">    public VectorStoreRepository(JdbcTemplate jdbcTemplate) {</span>
+<span class="fc" id="L18">        this.jdbcTemplate = jdbcTemplate;</span>
+<span class="fc" id="L19">    }</span>
+
+    public Set&lt;String&gt; findExistingIds(List&lt;String&gt; ids) {
+
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        if (ids.isEmpty()) {</span>
+<span class="fc" id="L24">            return Set.of();</span>
+        }
+
+<span class="fc" id="L27">        List&lt;UUID&gt; uuids = ids.stream()</span>
+<span class="fc" id="L28">                .map(UUID::fromString)</span>
+<span class="fc" id="L29">                .toList();</span>
+
+<span class="fc" id="L31">        String placeholders = String.join(</span>
+                &quot;, &quot;,
+<span class="fc" id="L33">                Collections.nCopies(uuids.size(), &quot;?&quot;)</span>
+        );
+
+<span class="fc" id="L36">        String sql = &quot;&quot;&quot;</span>
+                SELECT id
+                FROM public.vector_store
+                WHERE id IN (%s)
+<span class="fc" id="L40">                &quot;&quot;&quot;.formatted(placeholders);</span>
+
+<span class="fc" id="L42">        return new HashSet&lt;&gt;(</span>
+<span class="fc" id="L43">                jdbcTemplate.query(</span>
+                        sql,
+<span class="fc" id="L45">                        (rs, rowNum) -&gt; rs.getString(&quot;id&quot;),</span>
+<span class="fc" id="L46">                        uuids.toArray()</span>
+                )
+        );
+    }
+
+    public long getTableSize() {
+
+<span class="fc" id="L53">        Long size = jdbcTemplate.queryForObject(</span>
+                &quot;&quot;&quot;
+                SELECT pg_total_relation_size(
+                    'public.vector_store'::regclass
+                )
+                &quot;&quot;&quot;,
+                Long.class
+        );
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        return size != null ? size : 0L;</span>
+    }
+
+    public long countDocuments() {
+
+<span class="fc" id="L67">        Long count = jdbcTemplate.queryForObject(</span>
+                &quot;SELECT COUNT(*) FROM public.vector_store&quot;,
+                Long.class
+        );
+
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        return count != null ? count : 0L;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

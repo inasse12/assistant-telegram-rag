@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RagService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">assistant-releves-telegram</a> &gt; <a href="index.source.html" class="el_package">com.example.releves.rag.service</a> &gt; <span class="el_source">RagService.java</span></div><h1>RagService.java</h1><pre class="source lang-java linenums">package com.example.releves.rag.service;
+
+import com.example.releves.rag.formatter.SourceCitationFormatter;
+import com.example.releves.rag.prompt.RagPromptBuilder;
+
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.document.Document;
+
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class RagService {
+
+    private static final String NO_DOCUMENTS_MESSAGE =
+            &quot;Je ne dispose d'aucun relevé permettant &quot;
+                    + &quot;de répondre à cette question.&quot;;
+
+    private static final String NO_RESPONSE_MESSAGE =
+            &quot;Je ne suis pas en mesure de fournir &quot;
+                    + &quot;une réponse à cette question.&quot;;
+
+    private final ReleveSearchService searchService;
+
+    private final RagPromptBuilder promptBuilder;
+
+    private final ChatModel chatModel;
+
+    private final AggregationService aggregationService;
+
+    public RagService(
+            ReleveSearchService searchService,
+            RagPromptBuilder promptBuilder,
+            ChatModel chatModel,
+            AggregationService aggregationService
+<span class="fc" id="L40">    ) {</span>
+
+<span class="fc" id="L42">        this.searchService = searchService;</span>
+<span class="fc" id="L43">        this.promptBuilder = promptBuilder;</span>
+<span class="fc" id="L44">        this.chatModel = chatModel;</span>
+<span class="fc" id="L45">        this.aggregationService = aggregationService;</span>
+<span class="fc" id="L46">    }</span>
+
+    public String answer(String question) {
+
+<span class="fc" id="L50">        validateQuestion(question);</span>
+
+<span class="fc" id="L52">        Optional&lt;String&gt; exactAnswer =</span>
+<span class="fc" id="L53">                aggregationService.answer(question);</span>
+
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (exactAnswer.isPresent()) {</span>
+
+<span class="fc" id="L57">            return exactAnswer.get();</span>
+        }
+
+<span class="fc" id="L60">        List&lt;Document&gt; documents =</span>
+<span class="fc" id="L61">                searchService.search(question);</span>
+
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (documents.isEmpty()) {</span>
+
+<span class="fc" id="L65">            return NO_DOCUMENTS_MESSAGE;</span>
+        }
+
+<span class="fc" id="L68">        Prompt prompt =</span>
+<span class="fc" id="L69">                promptBuilder.build(</span>
+                        question,
+                        documents
+                );
+
+<span class="fc" id="L74">        ChatResponse response =</span>
+<span class="fc" id="L75">                chatModel.call(prompt);</span>
+
+<span class="fc" id="L77">        return SourceCitationFormatter.normalize(</span>
+<span class="fc" id="L78">                extractAnswer(response),</span>
+                documents
+        );
+    }
+
+    private void validateQuestion(String question) {
+
+<span class="fc bfc" id="L85" title="All 4 branches covered.">        if (question == null || question.isBlank()) {</span>
+
+<span class="fc" id="L87">            throw new IllegalArgumentException(</span>
+                    &quot;La question est obligatoire.&quot;
+            );
+        }
+<span class="fc" id="L91">    }</span>
+
+    private String extractAnswer(
+            ChatResponse response
+    ) {
+
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (response == null</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">                || response.getResult() == null</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">                || response.getResult().getOutput() == null) {</span>
+
+<span class="fc" id="L101">            return NO_RESPONSE_MESSAGE;</span>
+        }
+
+<span class="fc" id="L104">        String answer =</span>
+<span class="fc" id="L105">                response.getResult()</span>
+<span class="fc" id="L106">                        .getOutput()</span>
+<span class="fc" id="L107">                        .getText();</span>
+
+<span class="fc bfc" id="L109" title="All 4 branches covered.">        return answer == null || answer.isBlank()</span>
+<span class="fc" id="L110">                ? NO_RESPONSE_MESSAGE</span>
+<span class="fc" id="L111">                : answer;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
